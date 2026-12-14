@@ -1,0 +1,128 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>REV12-A.5 · Quick release review</title>
+<style>body{margin:0;background:#e5eaf0;color:#132b44;font:14px system-ui}header,footer{position:fixed;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;left:0;right:0;padding:12px}header{background:#122943;color:white;justify-content:space-between}footer{bottom:0;background:#ffffffec}button{border:1px solid #bfccda;padding:10px 14px;border-radius:6px;color:inherit;background:white;cursor:pointer}button.active,button:hover{background:#1e507e;color:white}canvas{display:block}small{color:#cadaec}</style>
+<header><span id="views"></span><b id="state">Loading…</b></header>
+<footer><div id="ins"><button id="hide">Hide cylinder</button> <button id="dims">Dimensions</button></div>
+<div id="release"><select id="mode"><option>Auto</option><option>Manual</option></select> <button id="play">Play</button> <button id="pause">Pause</button> <button id="openButton">Open</button> <button id="removeTank">Remove</button> <button id="insert">Insert</button> <button id="closeButton">Close</button></div>
+<button id="resetButton">Reset View</button></footer>
+<style>header{background:#f9fbfd;color:#173650}button,select{margin:2px;padding:9px;border-radius:5px}canvas{touch-action:none}footer,header{z-index:2;padding:5px}#state{padding:5px 14px} @media(max-width:650px){button,select{padding:6px;font-size:12px}header{justify-content:center}}</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three'
+import {GLTFLoader} from './three/examples/jsm/loaders/GLTFLoader.js'
+import {OrbitControls} from './three/examples/jsm/controls/OrbitControls.js'
+import {RoomEnvironment} from './three/examples/jsm/environments/RoomEnvironment.js'
+const renderer=new T.WebGLRenderer({antialias:true})
+renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+document.body.append(renderer.domElement)
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.002,20)
+scene.background=new T.Color(0xe5eaf0)
+scene.environment=new T.PMREMGenerator(renderer).fromScene(new RoomEnvironment()).texture
+scene.environmentIntensity=.68
+const key=new T.DirectionalLight(0xfff8ef,2.2)
+key.position.set(2,4,3);scene.add(key,new T.HemisphereLight(0xffffff,0xaabccb,1))
+const controls=new OrbitControls(camera,renderer.domElement)
+controls.minDistance=.055;controls.maxDistance=4
+function resize(){
+ renderer.setSize(innerWidth,innerHeight)
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+}
+onresize=resize;resize()
+const {scene:model}=await new GLTFLoader().loadAsync('./CO2_TROLLEY_REV12_A5.glb')
+scene.add(model)
+model.traverse(o=>{
+ if(o.isMesh && o.geometry.boundingBox && o.geometry.boundingBox.getSize(new T.Vector3()).length()>3)o.visible=false
+ if(/floor/i.test(o.name))o.visible=false
+})
+const clamps=['Upper'].map(level=>{
+ const part=n=>model.getObjectByName('QR_'+level+'_'+n)
+ return {door:part('Hinge'),lever:part('Lever'),link:part('Bail'),pin:part('Safety')}
+})
+const views={
+ 'Front':[0,.55,.07,0,0,2.8],
+ 'Rear':[0,.55,.07,0,0,-2.8],
+ 'Side':[0,.55,.07,2.8,0,0],
+ 'Isometric':[0,.55,.07,1.65,.74,2.3],
+ 'Mounting':[0,.38,0,.19,.08,-1.13],
+ 'Contact':[0,.21,.017,.46,.07,.13],
+ 'Bottom':[0,.02,.12,.19,-.33,.31],
+ 'Latch':[.094,.568,.14,.178,.072,.117],
+ 'Bracket':[0,.216,.09,.61,.35,.87]
+}
+function view(name){
+ const [x,y,z,a,b,c]=views[name]
+ controls.target.set(x,y,z)
+ camera.position.set(a,b,c).multiplyScalar(Math.max(1,.64/camera.aspect)).add(controls.target)
+ controls.update()
+ document.querySelectorAll('#views button').forEach(el=>el.classList.toggle('active',el.textContent===name))
+}
+
+const rel=location.search.includes('release'),q=id=>document.getElementById(id)
+q(rel?'ins':'release').hidden=true
+const tank=new T.Group();scene.add(tank);model.updateMatrixWorld(true)
+for(const n of ['CO2_Cylinder_Body','Cylinder_Label_REV06','Neck_Collar','CO2_Valve','Outlet_Fitting','Lever_Pivot','Fixed_Grip','Operating_Lever','Safety_Pin','Pull_Ring','CO2_Hose','CO2_Discharge_Horn','Horn_Insulated_Grip','Horn_Grip_Collar']){const o=model.getObjectByName(n);if(o)tank.attach(o)}
+views.Left=[0,.55,.07,-2.8,0,0];views.Right=views.Side;views.Top=[0,.55,.07,0,1.05,.0001]
+views.Bracket=[0,.565,.105,.44,.21,.72]
+const guides=new T.Group();scene.add(guides);guides.visible=false
+const vec=(...a)=>new T.Vector3(...a)
+function dimension(a,b,label,offset){
+ let A=vec(...a),B=vec(...b),dir=B.clone().sub(A).normalize()
+ for(const [v,sg] of [[A,1],[B,-1]])guides.add(new T.ArrowHelper(dir.clone().multiplyScalar(sg),v,A.distanceTo(B)/2,0x17619a,.026,.013))
+ let c=document.createElement('canvas');c.width=320;c.height=92;let g=c.getContext('2d');g.fillStyle='#173857';g.fillRect(0,0,320,92);g.fillStyle='white';g.font='bold 46px Arial';g.textAlign='center';g.fillText(label,160,62)
+ let sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp.renderOrder=5;sp.position.copy(A).lerp(B,.5).add(vec(...offset));sp.scale.set(.19,.055,1);guides.add(sp)
+}
+dimension([-.238,0,0],[-.238,1.1,0],'110 cm',[-.06,0,0])
+dimension([-.155,-.045,0],[.155,-.045,0],'31 cm',[0,-.036,0])
+dimension([.21,.23,-.1209],[.21,.23,.206],'32.69 cm',[.045,.05,0])
+q('hide').onclick=()=>{tank.visible=!tank.visible;q('hide').textContent=tank.visible?'Hide cylinder':'Show cylinder'}
+q('dims').onclick=()=>{guides.visible=!guides.visible;q('dims').classList.toggle('active',guides.visible)}
+for(const name of (rel?['Isometric','Front','Right','Bracket','Latch']:['Front','Rear','Left','Right','Top','Isometric'])){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>view(name);q('views').append(b)
+}
+const horn=new T.Group();tank.add(horn)
+for(const n of ['CO2_Discharge_Horn','Horn_Insulated_Grip','Horn_Grip_Collar'])horn.attach(tank.getObjectByName(n))
+const hose=tank.getObjectByName('CO2_Hose'),flex=new T.Mesh(new T.BufferGeometry(),hose.material)
+tank.add(flex)
+import {fixedHose} from './fire/movement.js'
+let prev=-1
+function shift(t){
+ if(t===prev)return
+ prev=t
+ horn.position.set(.072*T.MathUtils.smoothstep(t,.12,1),.0008*T.MathUtils.smoothstep(t,0,.12),0)
+ flex.visible=t>0;hose.visible=!flex.visible
+ if(t>0){
+ const pts=fixedHose(vec(.038,.726,.121),vec(.157,.706,.083).add(horn.position),.3290947335)
+ flex.geometry.dispose();flex.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(pts),64,.005,12,false)
+ }
+}
+let progress=0,target=0,last=performance.now(),cycle=false,hold=false
+function reset(){progress=target=0;cycle=hold=false;view('Isometric')}
+reset()
+function set(v){target=v;hold=false;cycle=false}
+q('mode').onchange=()=>{set(progress);hold=false}
+q('play').onclick=()=>{if(hold&&target!==progress){hold=false;return}if(q('mode').value==='Auto'){set(progress===6?0:6);cycle=true}else set(progress>=6?0:Math.floor(progress)+1)}
+q('pause').onclick=()=>hold=true
+q('openButton').onclick=()=>set(3);q('removeTank').onclick=()=>set(6);q('insert').onclick=()=>set(0);q('closeButton').onclick=()=>set(0)
+q('resetButton').onclick=()=>{reset();tank.visible=true;guides.visible=false;q('dims').classList.remove('active');q('hide').textContent='Hide cylinder'}
+function draw(now){
+ const dt=Math.min(.15,(now-last)/1000);last=now
+ if(!hold)progress+=T.MathUtils.clamp(target-progress,-dt,dt)
+ const phase=n=>T.MathUtils.smoothstep(progress,n,n+1)
+ for(const {pin,lever,link,door} of clamps){
+  pin.position.y=.038*phase(0)
+  lever.rotation.y=T.MathUtils.degToRad(65*phase(1))
+  link.rotation.y=T.MathUtils.degToRad(-85*phase(1))
+  door.rotation.y=T.MathUtils.degToRad(-105*phase(2))
+ }
+ shift(T.MathUtils.clamp(progress-3,0,1));tank.position.set(0,.035*phase(4),.28*phase(5))
+ if(cycle&&progress===6)target=0
+ window.progress=progress
+ q('state').textContent=rel?(progress===0?'LOCKED':progress<1?'PIN IN MOTION':('UNLOCKED · '+(progress===6?'REMOVED':progress>4?'LIFT / TRANSFER':progress>3?'HORN RELEASE':progress===3?'OPEN 105°':'RELEASE'))):'360°   /   ORBIT'
+ renderer.render(scene,camera);requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script></html>
+
+
+
+

@@ -1,0 +1,17 @@
+﻿Category,Item,Size,Unit,Per trolley,For 9 trolleys,Notes
+In stock,SHS,38.1 × 38.1 × 2 mm,m,2.6843512,24.1591608,Net long points excluding waste and kerf. Fabrication breakdown below.
+In stock,Round tube,Ø31.8 × 2 mm,m,0.15,1.35,Net length excluding waste and kerf
+In stock,Steel plate,As required,sheet,As required,As required,Verify blank
+Fabrication,SHS upright,38.1 × 38.1 × 2 mm,pcs,2,18,902.508 mm each long point
+Fabrication,SHS inclined handle leg,38.1 × 38.1 × 2 mm,pcs,2,18,214.6676 mm each long point
+Fabrication,SHS mounting crossmembers,38.1 × 38.1 × 2 × 150 mm,pcs,2,18,Bore provisional Ø8.8 mm
+Fabrication,SHS lower frame crossmember,38.1 × 38.1 × 2 × 150 mm,pcs,1,9,Finished length
+Fabrication,Round handle tube,Ø31.8 × 2 × 150 mm,pcs,1,9,Finished length
+Fabrication,Handle head plates,2 mm nominal,pcs,2,18,Trim to existing SHS opening
+Fabrication,Discharge horn holder,Existing modeled assembly,set,1,9,"Includes arm, bracket and lift-out socket"
+Site modification / stock,Backplate web extension allowance,50 × 3 × 189 mm,pcs,1,9,Net increment vs A.3 only. Confirm supplier blank and joining method.
+Site modification / stock,Backplate side folds extension allowance,13.9 × 3 × 189 mm,pcs,2,18,Net increment vs A.3 only. Integral folds if formed.
+Procurement,Quick Release Fire Extinguisher Bracket Assembly,Nominal Ø16 cm cylinder,set,1,9,Verify as-supplied hole pattern and contents
+Procurement,"7-inch Solid Rubber Wheel, 5-Spoke",Ø177.8 × 36 mm model envelope,pcs,2,18,Verify hub and load rating
+Procurement,Wheel Axle Kit,Ø16 × 328 mm model axle,set,1,9,"Verify axle, bushings and retainers"
+Procurement,Mounting Bolt Set,M8 × 50 mm PROVISIONAL,set,2,18,Purchase only if not included in bracket kit
